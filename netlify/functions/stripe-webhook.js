@@ -128,6 +128,15 @@ exports.handler = async (event) => {
     // reservation turned into an actual sale rather than expiring unpaid.
     console.log("Stripe webhook: checkout.session.completed (stock already reserved at checkout).");
 
+    // A Stripe Payment Link sale (a market booth backup, or a manual extra
+    // charge) isn't a website order: the customer has their items already,
+    // so skip the "reserved, shipping details to follow" email and the
+    // packing slip. Stripe's own receipt still goes out if it's turned on.
+    if (eventSession.payment_link) {
+      console.log("Stripe webhook: payment link sale " + eventSession.payment_link + " - no order emails.");
+      return { statusCode: 200, body: JSON.stringify({ received: true }) };
+    }
+
     try {
       await sendOrderConfirmationEmail(stripe, stripeEvent.data.object);
     } catch (e) {
